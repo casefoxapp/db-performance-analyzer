@@ -3,7 +3,7 @@
 services:
   dpa:
     build: .
-    image: dpa:0.4.0
+    image: dpa:0.5.0
     container_name: dpa
     restart: unless-stopped
     env_file:

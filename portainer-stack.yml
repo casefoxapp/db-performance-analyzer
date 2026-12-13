@@ -1,11 +1,11 @@
 # Portainer stack for Database Performance Analyzer, published on port 9191.
-# See docs/PORTAINER.md. Build the image dpa:0.4.0 on the Docker host first (or push it to
+# See docs/PORTAINER.md. Build the image dpa:0.5.0 on the Docker host first (or push it to
 # your registry and change "image"), then paste this into Portainer > Stacks > Add stack >
 # Web editor. To have Portainer build from a Git repository instead, deploy the repository
 # with docker-compose.yml as the compose path.
 services:
   dpa:
-    image: dpa:0.4.0
+    image: dpa:0.5.0
     container_name: dpa
     restart: unless-stopped
     environment:

@@ -43,10 +43,38 @@ def tables_brief(catalog_data, keys=None, limit=40):
             "size_mb": round(((t.get("data_bytes") or 0) + (t.get("index_bytes") or 0)) / 1048576, 1),
             "columns": [{"name": c["name"], "type": c["type"], **({"ndv": round(c["ndv"])} if c.get("ndv") else {})}
                         for c in t.get("columns", [])[:60]],
-            "indexes": [{"name": i["name"], "columns": i["columns"], **({"include": i["include"]} if i.get("include") else {}),
-                         **({"unique": True} if i.get("unique") else {}), **({"partial": True} if i.get("partial") else {}),
-                         **({"reads": i["scans"]} if i.get("scans") is not None else {})} for i in t.get("indexes", [])],
+            "indexes": [_index_brief(i) for i in t.get("indexes", [])],
+            **({"writes": t["stats"]["writes"]} if (t.get("stats") or {}).get("writes") is not None else {}),
+            **({"no_primary_key": True} if t.get("has_pk") is False else {}),
         })
+    return out
+
+
+def _index_brief(i):
+    """Everything known about one existing index: key and covering columns, flags, size and usage."""
+    out = {"name": i["name"], "columns": i["columns"]}
+    if i.get("include"):
+        out["include"] = i["include"]
+    for flag in ("primary", "unique", "clustered", "partial", "expression"):
+        if i.get(flag):
+            out[flag] = True
+    if i.get("constraint") and not i.get("primary"):
+        out["backs_constraint"] = True  # can't simply be dropped
+    method = (i.get("method") or "btree").lower()
+    if method not in ("btree", "nonclustered", "clustered"):
+        out["method"] = method
+    if i.get("visible") is False:
+        out["invisible_or_disabled"] = True
+    if i.get("valid") is False:
+        out["invalid"] = True
+    if i.get("size_bytes"):
+        out["size_mb"] = round(i["size_bytes"] / 1048576, 1)
+    if i.get("scans") is not None:
+        out["reads"] = round(i["scans"])
+    if i.get("writes") is not None:
+        out["writes"] = round(i["writes"])
+    if i.get("definition") and (i.get("partial") or i.get("expression")):
+        out["definition"] = scrub(i["definition"], 300)  # partial predicate / expression, literals removed
     return out
 
 
@@ -68,20 +96,63 @@ def queries_brief(workload, send_text, limit=40):
 
 # ---------------------------------------------------------------- index review
 
-def review_indexes(engine, version, catalog_data, workload, recs, cleanup):
+INDEX_SYSTEM = (
+    "You are a senior database performance engineer reviewing index suggestions for {engine}. You are precise and "
+    "conservative: a wrong index costs the customer write speed and disk forever, so when evidence is weak you say "
+    "so and suggest nothing. You use ONLY the tables, columns, indexes and queries in the DATA. You never invent "
+    "a table, column, index, query id or number. Nothing you return is run automatically; a person reads it, and "
+    "every column you propose is checked by software against the queries you cite: anything that fails is thrown "
+    "away. Answer with one JSON object only, exactly in the requested shape, no markdown.")
+
+INDEX_RULES = """STRICT RULES (a suggestion that breaks any rule is discarded):
+1. Evidence: every KEY column of an index must appear, for that table, in the "filters", "joins", "ranges",
+   "order_by" or "group_by" of at least one query you list in "queries". A column that is only in "reads" can be
+   an INCLUDE / covering column, never a key column. A column no cited query uses must not appear at all.
+2. Never put columns into one composite index because they are used by DIFFERENT queries on different columns.
+   A composite index helps only the queries that use its leading columns together. Two unrelated access paths
+   need two indexes (or one is not worth it).
+3. Column order: equality ("filters" / "joins") columns first, then at most ONE "ranges" column, OR the
+   "order_by" / "group_by" columns in the query's own order. Nothing a query filters by equality may come after
+   a range column.
+4. Covering columns: only when ALL columns the query reads from that table fit (at most 5) and the query does
+   not use select_star. Never a partial covering list.
+5. Existing indexes: each table lists its indexes with key columns, INCLUDE, flags, size_mb, reads and writes.
+   Don't suggest an index whose leading columns match an existing usable index (not invisible_or_disabled, not
+   invalid, not partial unless the query matches its definition) or a heuristic recommendation. Prefer widening
+   one existing non-unique index over adding an overlapping one, and say which index it replaces. An index
+   with reads 0 and many writes is a cost, not a reason to add more.
+6. Worth it: only for queries with a meaningful share of total_ms on tables with real row counts. Skip tiny
+   tables, write statements, and columns with very few distinct values (low ndv) as the only key column.
+7. Verdicts on heuristic_recommendations: "agree" if it follows the rules, "reject" with a reason if it is not
+   worth it, "modify" ONLY to fix order or covering columns using columns from that recommendation's own
+   queries. Give a verdict for every heuristic recommendation.
+8. "evidence" must name, per column, the query id and the role it plays there, e.g. "customer_id: filter q3".
+9. If nothing qualifies, return empty lists. Fewer, correct suggestions are better than many."""
+
+
+def review_indexes(engine, version, catalog_data, workload, recs, cleanup, analyses=None):
     cfg = config()
     if not cfg:
         raise AIError("AI is not configured.")
+    from ..advisors import column_check
+    analyses = analyses or {}
     top = workload[:40]
     ids = {q["qkey"]: f"q{i + 1}" for i, q in enumerate(top)}
     table_keys = {f"{r['schema']}.{r['table']}" for r in recs}
     for q in top:  # _tables: tables each query touches, filled in by the advisor
         for t in q.get("_tables", []):
             table_keys.add(t)
+    queries = queries_brief(top, cfg["send_query_text"])
+    for item, q in zip(queries, top):
+        uses = column_check.brief(analyses.get(q["qkey"]))
+        if uses:
+            item["uses"] = uses  # column names and roles only; no values
+        elif q["qkey"] in analyses:
+            item["uses"] = "could not be parsed: don't base suggestions on this query"
     payload = {
         "engine": engine, "version": version,
         "tables": tables_brief(catalog_data, table_keys, limit=40),
-        "top_queries": queries_brief(top, cfg["send_query_text"]),
+        "top_queries": queries,
         "heuristic_recommendations": [
             {"id": r["id"], "table": f"{r['schema']}.{r['table']}", "columns": r["columns"], "include": r.get("include", []),
              "replaces_index": r.get("replaces_index"), "workload_share_pct": r["workload_share_pct"],
@@ -91,21 +162,28 @@ def review_indexes(engine, version, catalog_data, workload, recs, cleanup):
                                       "detail": c["detail"]} for c in cleanup[:20]],
     }
     ask = """Review the index recommendations for this workload.
+Each query in "top_queries" has "uses": for every table it touches, which columns it filters on by equality
+("filters"), joins on ("joins"), compares as a range ("ranges"), sorts by ("order_by"), groups by ("group_by")
+and reads ("reads"). This was extracted by a SQL parser and is authoritative. Base every suggestion on it.
+
 Return JSON:
 {"summary": "2-4 sentences: the most important indexing changes and why",
- "reviews": [{"id": "<heuristic recommendation id>", "verdict": "agree|modify|reject", "comment": "why",
-              "columns": ["only if verdict=modify: better key column order"], "include": ["only if modify"]}],
- "additional": [{"table": "schema.table", "columns": ["key columns in order"], "include": ["optional covering columns"],
-                 "reason": "which queries (ids) it helps and how", "queries": ["q1"]}],
+ "reviews": [{"id": "<heuristic recommendation id>", "verdict": "agree|modify|reject", "comment": "why, citing query ids",
+              "columns": ["only if verdict=modify: corrected key columns in order"], "include": ["only if modify"]}],
+ "additional": [{"table": "schema.table", "columns": ["key columns in order"], "include": ["covering columns, or empty"],
+                 "queries": ["q1"], "evidence": ["customer_id: filter q1", "created_at: order_by q1"],
+                 "reason": "what the index lets those queries do, in one or two sentences"}],
  "query_rewrites": [{"query": "q3", "problem": "...", "suggestion": "concrete rewrite advice"}],
- "cleanup_comments": [{"index": "name", "comment": "keep / safe to drop / test first, and why"}],
+ "cleanup_comments": [{"index": "name from index_cleanup_candidates", "comment": "keep / safe to drop / test first, and why"}],
  "warnings": ["anything risky about these changes"]}
-Rules: only use tables and columns present in "tables"; don't repeat an index that already exists; prefer one wider
-index over several overlapping ones; equality columns before range columns; at most 8 additional indexes.
+
+""" + INDEX_RULES + """
+At most 8 additional indexes.
 
 DATA:
 """ + json.dumps(payload, default=str)
-    return chat_json("index_review", SYSTEM, ask, cfg), ids
+    system = INDEX_SYSTEM.format(engine={"mysql": "MySQL", "postgresql": "PostgreSQL", "sqlserver": "SQL Server"}.get(engine, engine))
+    return chat_json("index_review", system, ask, cfg, temperature=0), ids
 
 
 # ---------------------------------------------------------------- health context

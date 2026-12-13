@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 (December 2026)
+
+### Changed
+- **Index Advisor: every column is checked against the queries.** A key column must be filtered, joined, compared,
+  sorted or grouped by a query the index is meant to help; a covering column must be read by one; nothing filtered by
+  equality may follow a range column. Suggestions that fail are trimmed or dropped.
+- **Covering columns are all or nothing.** When suggestions for several queries merge, or MySQL's key-width limit is
+  reached, columns that can't cover a whole query are left out instead of making the index wider for nothing.
+- **Stricter AI index review.** The AI now gets, for every query, the columns it filters, joins, compares, sorts, groups
+  and reads (names only, never values), plus full details of each existing index: size, reads, writes, flags and partial
+  or expression definitions. It must cite the query and role for every column it proposes, and runs at temperature 0
+  where the model allows. Every AI suggestion is checked like the rules' own; rejected ones are listed with the reason.
+
+### Upgrading
+- No database changes. Back up the `dpa_data` volume as usual before swapping the image.
+
 ## 0.4.0 (December 2026)
 
 ### Added

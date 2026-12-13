@@ -72,6 +72,16 @@ export default function AdvisorTab({ server }: { server: Server }) {
               <div className="ai-title"><Bot size={16} /> AI review</div>
               <p>{res.ai.summary}</p>
               {res.ai.warnings?.length > 0 && <ul>{res.ai.warnings.map((w: string, i: number) => <li key={i}>{w}</li>)}</ul>}
+              {res.ai.discarded?.length > 0 && (
+                <details>
+                  <summary className="small">{res.ai.discarded.length} AI suggestion{res.ai.discarded.length === 1 ? '' : 's'} discarded: failed the check against the queries</summary>
+                  <ul className="small">
+                    {res.ai.discarded.map((d: any, i: number) => (
+                      <li key={i}><b>{d.table}</b> ({(d.columns || []).join(', ')}): {d.reason}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           )}
           {res.ai?.error && <Notice tone="error">AI review failed: {res.ai.error}</Notice>}

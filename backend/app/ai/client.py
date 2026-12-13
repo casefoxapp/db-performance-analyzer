@@ -56,20 +56,31 @@ def _post(cfg, body, timeout):
         raise AIError(f"AI request to {cfg['base_url']} failed: {e}")
 
 
-def chat_json(kind, system, user, cfg=None, timeout=180):
-    """Send one request that must answer with a JSON object; returns the parsed object."""
+def chat_json(kind, system, user, cfg=None, timeout=180, temperature=None):
+    """Send one request that must answer with a JSON object; returns the parsed object.
+    temperature (e.g. 0 for repeatable reviews) is dropped for models that don't accept it."""
     cfg = cfg or config()
     if not cfg:
         raise AIError("AI is not configured. Add an API key in Settings.")
     body = {"model": cfg["model"], "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "response_format": {"type": "json_object"}}
+    if temperature is not None:
+        body["temperature"] = temperature
     try:
-        try:
-            data = _post(cfg, body, timeout)
-        except AIError as e:
-            if "response_format" not in str(e):
-                raise
-            body.pop("response_format")  # provider without JSON mode
+        data = None
+        for _ in range(3):
+            try:
+                data = _post(cfg, body, timeout)
+                break
+            except AIError as e:
+                msg = str(e)
+                if "response_format" in msg and "response_format" in body:
+                    body.pop("response_format")  # provider without JSON mode
+                elif "temperature" in msg and "temperature" in body:
+                    body.pop("temperature")  # reasoning models accept only their default
+                else:
+                    raise
+        if data is None:
             data = _post(cfg, body, timeout)
         content = data["choices"][0]["message"]["content"] or ""
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())

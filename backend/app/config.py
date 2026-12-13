@@ -7,7 +7,7 @@ from pathlib import Path
 DATA_DIR = Path(os.getenv("APP_DATA_DIR", "./data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "dpa.sqlite3"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 
 def _load_secret() -> str:

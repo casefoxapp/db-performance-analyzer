@@ -4,18 +4,18 @@ The app listens on port 8080 inside the container. Both options below publish it
 
 ## Option 0: from the single download file (easiest)
 
-The download `dpa-0.4.0-docker.tar.gz` is a ready-built Docker image. It also contains the complete source code under
+The download `dpa-0.5.0-docker.tar.gz` is a ready-built Docker image. It also contains the complete source code under
 `/app/source`.
 
-1. In Portainer go to **Images > Import**, upload `dpa-0.4.0-docker.tar.gz`, and select **Upload**. This creates the image
-   `dpa:0.4.0`. Without Portainer, run `docker load -i dpa-0.4.0-docker.tar.gz` on the host instead.
+1. In Portainer go to **Images > Import**, upload `dpa-0.5.0-docker.tar.gz`, and select **Upload**. This creates the image
+   `dpa:0.5.0`. Without Portainer, run `docker load -i dpa-0.5.0-docker.tar.gz` on the host instead.
 2. Go to **Stacks > Add stack > Web editor**, name it `dpa`, paste the stack below, and select **Deploy the stack**.
 3. Open `http://<docker-host>:9191` and create the administrator account.
 
 ```yaml
 services:
   dpa:
-    image: dpa:0.4.0
+    image: dpa:0.5.0
     container_name: dpa
     restart: unless-stopped
     ports: ["9191:8080"]
@@ -26,22 +26,22 @@ volumes:
 ```
 
 To get the source code out of the image:
-`docker run --rm dpa:0.4.0 tar -C /app/source -czf - . > dpa-source.tgz`
+`docker run --rm dpa:0.5.0 tar -C /app/source -czf - . > dpa-source.tgz`
 
-## Updating to a new version (e.g. 0.3.0 → 0.4.0)
+## Updating to a new version (e.g. 0.4.0 → 0.5.0)
 
 All data lives in the `dpa_data` volume, so an update only swaps the image.
 
-1. **Images → Build a new image**: name `dpa:0.4.0`, **Upload** tab, choose `casefox-dpa-0.4.0-portainer.tar.gz`, then
+1. **Images → Build a new image**: name `dpa:0.5.0`, **Upload** tab, choose `casefox-dpa-0.5.0-portainer.tar.gz`, then
    **Build the image**. Or use **Images → Import** with the ready-built image file, if you have one.
-2. **Stacks → dpa → Editor**: change `image: dpa:0.3.0` to `image: dpa:0.4.0`, then select **Update the stack**.
+2. **Stacks → dpa → Editor**: change `image: dpa:0.4.0` to `image: dpa:0.5.0`, then select **Update the stack**.
    Leave **Re-pull image and redeploy** off: the image only exists on this host, not in a registry, and with that option on
-   Portainer tries to pull it and fails with `unable to get image 'dpa:0.3.0:latest' … invalid reference format`.
-3. Open the app and check **Settings → About**, which should now show v0.4.0. The database upgrades itself on first start.
-4. Optional: in **Images**, remove the old `dpa:0.3.0` image once you're happy with the update.
+   Portainer tries to pull it and fails with `unable to get image 'dpa:0.4.0:latest' … invalid reference format`.
+3. Open the app and check **Settings → About**, which should now show v0.5.0. The database upgrades itself on first start.
+4. Optional: in **Images**, remove the old `dpa:0.4.0` image once you're happy with the update.
 
-0.4.0 upgrades the app's database on first start (new tables for alerts, releases, locks and more); 0.3.0 is not tested
-on an upgraded database. To be able to go back, back up the `dpa_data` volume before updating; restore that backup together with the old tag.
+Coming from 0.3.0 or earlier, the first start upgrades the app's database (0.4.0 added tables for alerts, releases, locks
+and more); older versions are not tested on an upgraded database. 0.5.0 makes no database changes. To be able to go back, back up the `dpa_data` volume before updating; restore that backup together with the old tag.
 
 ## Option A: let Portainer build from a Git repository
 
@@ -63,7 +63,7 @@ automatic updates).
 
 1. Copy the project folder to the Docker host and build the image there:
    ```sh
-   docker build -t dpa:0.4.0 .
+   docker build -t dpa:0.5.0 .
    ```
    To use a private registry instead, build and push the image to it, then change `image:` in the stack file.
 2. In Portainer go to **Stacks > Add stack > Web editor**, name it `dpa`, and paste the contents of

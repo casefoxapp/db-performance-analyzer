@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
 COPY backend/app ./app
 COPY --from=frontend-build /frontend/dist ./static
 # The complete source code ships inside the image (Apache-2.0; LICENSE and NOTICE included).
-# Extract it with:  docker run --rm dpa:0.4.0 tar -C /app/source -czf - . > dpa-source.tgz
+# Extract it with:  docker run --rm dpa:0.5.0 tar -C /app/source -czf - . > dpa-source.tgz
 COPY . /app/source
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh

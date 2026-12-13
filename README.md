@@ -13,7 +13,7 @@ One Docker container, a read-only monitoring account, free and open source.
 Docker image · Portainer package · step-by-step installation guide
 
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0%20%7C%208.4%20%7C%209.x-4479A1.svg)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-12--18-336791.svg)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2016%2B-CC2927.svg)

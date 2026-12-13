@@ -118,9 +118,12 @@ class Candidate:
     def absorb(self, other):
         for k, v in other.queries.items():
             self.add_query(k, v["weight"], v["how"])
-        room = MAX_INCLUDE - len(self.include)
-        extra = [c for c in sorted(other.include) if c not in self.include and c not in self.eq and c not in [t for t, _ in self.tail]]
-        self.include.update(extra[:max(room, 0)])
+        # Covering columns help only when ALL of a query's columns fit: add the other query's
+        # columns only if every one of them fits, never a partial set that covers nothing.
+        key = {c.lower() for c in self.eq} | {t.lower() for t, _ in self.tail}
+        extra = {c for c in other.include if c not in self.include and c.lower() not in key}
+        if len(self.include) + len(extra) <= MAX_INCLUDE:
+            self.include.update(extra)
         self.prefix_sets.extend(other.prefix_sets)
 
     def can_absorb(self, other):
@@ -256,8 +259,9 @@ def _to_rec(engine, c: Candidate, total_weight):
             replaces = None
     key = [(col, False) for col in eq] + list(c.tail)
     include = sorted(c.include)
-    if engine == "mysql":
-        include = include[: max(0, MAX_KEY + 1 - len(key))]
+    include = [col for col in include if col.lower() not in {k.lower() for k, _ in key}]
+    if engine == "mysql" and len(key) + len(include) > MAX_KEY + 1:
+        include = []  # trailing columns that can't cover the query only make the index wider
     create_sql, rollback_sql, name = ddl.create_index(engine, t["schema"], t["name"], key, include)
     share = 100.0 * c.weight / total_weight if total_weight else 0.0
     impact = "high" if share >= 10 else "medium" if share >= 2 else "low"
@@ -296,5 +300,5 @@ def _to_rec(engine, c: Candidate, total_weight):
         "query_how": {k: v["how"] for k, v in c.queries.items()},
         "table_rows": t.get("rows"), "table_indexes": idx_count,
         "reasons": reasons, "warnings": warnings,
-        "_eq": eq, "_tail": c.tail,
+        "_eq": eq, "_tail": c.tail, "_engine": engine,
     }
