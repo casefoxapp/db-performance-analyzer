@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.12-slim
+FROM python:3.13-slim
 LABEL org.opencontainers.image.title="Database Performance Analyzer" \
       org.opencontainers.image.description="MySQL, PostgreSQL & SQL Server monitoring with index recommendations" \
       org.opencontainers.image.licenses="Apache-2.0"
