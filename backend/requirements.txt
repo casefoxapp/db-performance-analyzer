@@ -1,0 +1,12 @@
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+python-multipart==0.0.34
+PyMySQL==1.2.4
+psycopg[binary]==3.3.10
+cryptography==51.0.1
+bcrypt==5.1.0
+PyJWT==2.15.1
+sqlglot==30.40.0
+pymssql==2.4.7
+boto3==1.44.23

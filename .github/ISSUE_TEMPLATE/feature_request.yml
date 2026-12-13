@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest a new check, metric or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Describe the situation on your database servers, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like the app to do?
+  - type: dropdown
+    id: engines
+    attributes:
+      label: Which engines does it apply to?
+      multiple: true
+      options: [MySQL / MariaDB, PostgreSQL, SQL Server, All]
+  - type: markdown
+    attributes:
+      value: |
+        Note: the app never changes monitored servers by itself. Fixes are shown as SQL for a person to review.

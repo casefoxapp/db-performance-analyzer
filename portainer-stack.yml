@@ -1,0 +1,25 @@
+# Portainer stack for Database Performance Analyzer, published on port 9191.
+# See docs/PORTAINER.md. Build the image dpa:0.4.0 on the Docker host first (or push it to
+# your registry and change "image"), then paste this into Portainer > Stacks > Add stack >
+# Web editor. To have Portainer build from a Git repository instead, deploy the repository
+# with docker-compose.yml as the compose path.
+services:
+  dpa:
+    image: dpa:0.4.0
+    container_name: dpa
+    restart: unless-stopped
+    environment:
+      APP_DATA_DIR: /data
+      # Optional: set these under the stack's "Environment variables" in Portainer.
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    ports:
+      - "${DPA_PORT:-9191}:8080"
+    volumes:
+      - dpa_data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  dpa_data:

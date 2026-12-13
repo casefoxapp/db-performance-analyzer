@@ -1,0 +1,47 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please remove host names, passwords and query values from anything you paste.
+        Security problems: use **Security → Report a vulnerability** instead of a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings → About
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Database engine
+      options: [MySQL, MariaDB, PostgreSQL, SQL Server, Aurora / RDS, Other]
+    validations:
+      required: true
+  - type: input
+    id: engine_version
+    attributes:
+      label: Database version
+      placeholder: "MySQL 8.4.3, PostgreSQL 17.2, SQL Server 2022 CU16 …"
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run the app?
+      options: [Ready-built image from casefox.com, Docker Compose from source, Portainer, Other]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Container log around the problem (`docker logs dpa --tail 200`)."
+      render: text

@@ -1,0 +1,40 @@
+# Start:   docker compose up -d --build
+# Open:    http://localhost:9191   (change the port with DPA_PORT in .env)
+services:
+  dpa:
+    build: .
+    image: dpa:0.4.0
+    container_name: dpa
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_DATA_DIR: /data
+    ports: ["${DPA_PORT:-9191}:8080"]
+    volumes: ["dpa_data:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # reach databases on the Docker host itself
+
+  # Optional databases for trying the app: docker compose --profile test-databases up -d
+  mysql-test:
+    image: mysql:8.4
+    profiles: ["test-databases"]
+    environment:
+      MYSQL_ROOT_PASSWORD: dev-root-password
+      MYSQL_DATABASE: sample
+      MYSQL_USER: dpa_monitor
+      MYSQL_PASSWORD: dev-monitor-password
+    ports: ["3307:3306"]
+    command: ["--performance-schema=ON"]
+  postgres-test:
+    image: postgres:17
+    profiles: ["test-databases"]
+    environment:
+      POSTGRES_DB: sample
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev-postgres-password
+    ports: ["5433:5432"]
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+
+volumes:
+  dpa_data:

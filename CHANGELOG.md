@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.4.0 (December 2026)
+
+### Added
+- **SQL Server** support (2016+, Azure SQL Managed Instance, Amazon RDS for SQL Server): workload from
+  `sys.dm_exec_query_stats`, health counters, schema, missing-index DMVs, estimated plans, deadlocks, Always On status.
+- **Alerts** by e-mail, Slack, Microsoft Teams, webhook and **SMS** (your own Twilio or Plivo account), each with its own minimum
+  severity and event types. Your own limits on any metric. Alert history.
+- **Weekly report** by e-mail, comparing each server's week with the week before.
+- **Release markers** (by hand or `POST /api/markers` with an API token), automatic before/after comparison, markers on the
+  Health charts, and **query regressions** linked to releases, including execution-plan changes.
+- **Blocking and deadlock history** with the statements involved and the worst blockers.
+- **Workload by application** from SQL comment tags, rules or schema.
+- **Replication monitoring** with alerts when replication stops.
+- **Settings drift**: hourly copies of every setting, change alerts, and comparing two servers.
+- **Amazon CloudWatch** metrics for RDS and Aurora, and a disk-full forecast with alerts.
+- **Read-only viewer** accounts.
+- **Security checks** with suggested fixes.
+- **Partitioning and archiving advice** for large tables.
+- Index impact, query rewrite suggestions, configuration advisor, storage forecast, schema change log and workload
+  comparison.
+- The app's own monitoring statements are left out of all statistics.
+
+### Changed
+- The app's database is upgraded on first start; back up the data volume if you might go back to 0.3.
+
+## 0.2.0
+- Scheduled collection, health metrics and anomaly detection, Index Advisor with hypopg / EXPLAIN validation, AI assistant,
+  users, Portainer stack.

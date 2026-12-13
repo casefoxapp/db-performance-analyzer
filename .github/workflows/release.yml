@@ -1,0 +1,51 @@
+# Creates the GitHub release when a version tag such as v0.4.0 is pushed. GitHub attaches the source
+# code archives automatically. Ready-built Docker images are not published here: they are downloaded from
+# https://www.casefox.com/database-performance-analyzer/index.html
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write   # create the release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        id: v
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' backend/app/config.py)
+          if [ "$VERSION" != "$APP_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $APP_VERSION in backend/app/config.py"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Make sure the image builds
+        run: docker build -t dpa:${{ steps.v.outputs.version }} .
+
+      - name: Release notes
+        run: |
+          V=${{ steps.v.outputs.version }}
+          {
+            echo "## Download"
+            echo
+            echo "**Ready-built Docker image, Portainer package and installation guide:**"
+            echo "https://www.casefox.com/database-performance-analyzer/index.html"
+            echo
+            echo "Or build it yourself from the source code below: \`docker compose up -d --build\`."
+            echo
+            echo "Updating? Your data stays in the \`dpa_data\` volume. Back it up first if you might go back to an older version."
+            echo
+            awk -v v="## $V" '$0 ~ "^## " { p = (index($0, v) == 1); next } p' CHANGELOG.md
+          } > notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ steps.v.outputs.version }}
+          body_path: notes.md

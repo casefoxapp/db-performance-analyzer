@@ -1,0 +1,18 @@
+Database Performance Analyzer
+Copyright 2026 CaseFox (https://casefox.com)
+
+This product includes software developed by CaseFox (https://casefox.com).
+
+Licensed under the Apache License, Version 2.0 (see LICENSE). Under Section 4(d) of that
+license, any redistribution of this software or of a Derivative Work must include a readable
+copy of the attribution notices in this NOTICE file, including the line above crediting
+CaseFox and https://casefox.com.
+
+The CaseFox name and logo are trademarks of CaseFox. Section 6 of the license does not grant
+permission to use them except to describe the origin of the work and to reproduce this notice.
+
+This product includes third-party open-source components, each under its own license, among
+them: FastAPI, Starlette, Pydantic, Uvicorn (MIT / BSD), sqlglot (MIT), PyMySQL (MIT),
+psycopg (LGPL-3.0, used unmodified as a library), pymssql (LGPL-2.1, used unmodified as a library),
+boto3 (Apache-2.0), cryptography (Apache-2.0 / BSD),
+bcrypt (Apache-2.0), PyJWT (MIT), React (MIT), Vite (MIT), lucide-react (ISC).
