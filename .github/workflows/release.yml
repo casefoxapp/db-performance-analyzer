@@ -45,7 +45,7 @@ jobs:
             awk -v v="## $V" '$0 ~ "^## " { p = (index($0, v) == 1); next } p' CHANGELOG.md
           } > notes.md
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: ${{ steps.v.outputs.version }}
           body_path: notes.md
