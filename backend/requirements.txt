@@ -9,4 +9,4 @@ bcrypt==5.1.0
 PyJWT==2.15.1
 sqlglot==30.40.0
 pymssql==2.4.7
-boto3==1.44.23
+boto3==1.45.2
